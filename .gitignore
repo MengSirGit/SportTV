@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.certs/
+.env*
+*.pem
+*.key
+*.crt
+*.pfx
+*.log
+*.json
+!package.json
+!package-lock.json
+!tsconfig.json
+!tests/fixtures/simulated.json
+recordings/
+test-results/
+playwright-report/
