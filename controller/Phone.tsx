@@ -6,16 +6,31 @@ import {
   fresh,
   type Angles,
   type Hand,
+  type DepthControl,
+  isDepthControl,
   type Sample,
 } from '../shared/protocol'
 import { Rates } from '../shared/rates'
+import { gripAfterTap, readyGrip, sideGrip } from '../shared/gripGuide'
+import { GripDiagram } from '../shared/GripDiagram'
+const depthKey = 'sporttv.depthControl'
+function savedDepthControl(): DepthControl {
+  try {
+    const value = localStorage.getItem(depthKey)
+    if (isDepthControl(value)) return value
+  } catch {
+    // Storage may be unavailable in a private browser.
+  }
+  return 'tip-left'
+}
 export function Phone() {
+  const [depthControl, setDepthControl] = useState(savedDepthControl)
   const [paired, pair] = useState(false),
     [active, run] = useState(false),
     [status, set] = useState('等待配对'),
     [health, show] = useState('等待传感器'),
     [code, input] = useState(location.hash.slice(1)),
-    [pulse, flash] = useState(0)
+    [pulse, flash] = useState<{ id: string; hit: boolean }>()
   const conn = useRef<ReturnType<typeof link> | null>(null),
     live = useRef(false),
     vibrate = useRef(true),
@@ -57,11 +72,12 @@ export function Phone() {
         }
         if (m.type === 'ready' && live.current) set('采集中 · 校准成功')
         if (m.type === 'error') set(m.message)
-        if (m.type === 'calibrate' && live.current) set('校准中 · 保持静止')
+        if (m.type === 'calibrate' && live.current) set(gripAfterTap)
         if (m.type === 'haptic' && live.current && !lastId.current.has(m.id)) {
           lastId.current.add(m.id)
-          flash(Date.now())
-          if (vibrate.current) navigator.vibrate?.(35)
+          flash({ id: m.id, hit: m.message === '命中' })
+          const duration = m.band === '轻击' ? 18 : m.band === '重击' ? 60 : 35
+          if (vibrate.current) navigator.vibrate?.(duration)
         }
       },
       pin,
@@ -102,13 +118,14 @@ export function Phone() {
     seq.current = 0
     live.current = true
     run(true)
-    set('校准中 · 保持静止')
+    set(gripAfterTap)
     show('等待信号')
     conn.current?.send({
       type: 'resume',
       tMs: performance.now(),
       device: navigator.userAgent.slice(0, 512),
       hand: hand.current,
+      depthControl,
     })
   }
   useEffect(() => {
@@ -166,7 +183,7 @@ export function Phone() {
           (linear
             ? '线性加速度可用'
             : gravity
-              ? '仅含重力 · 请用 B'
+              ? '仅含重力 · 可移动，无法挥拍'
               : '缺线性信号') +
           (gyro ? '' : ' · 缺角速度'),
       )
@@ -193,10 +210,20 @@ export function Phone() {
         <small>{paired ? '已配对' : '未连接'}</small>
         <h2>{status}</h2>
         <p>{health}</p>
-        {active && pulse > 0 && (
-          <span key={pulse} className="flash">
-            检测到挥拍
+        {active && pulse && (
+          <span key={pulse.id} className="flash">
+            {pulse.hit ? '回球命中' : '检测到挥拍'}
           </span>
+        )}
+        {active && (
+          <p>
+            保持横握，等球落台再挥拍。接球训练默认自动落点，攻深搓浅。
+            使用原引擎时，前臂轻指左右。
+            {depthControl === 'face'
+              ? '屏幕略朝上打浅、略朝下打深。'
+              : `屏幕朝${depthControl === 'tip-left' ? '左' : '右'}，抬高手机前端打深、压低打浅。`}
+            红圈表示瞄到台外。
+          </p>
         )}
       </section>
       {!paired ? (
@@ -212,9 +239,11 @@ export function Phone() {
         <>
           {!active ? (
             <>
+              <GripDiagram />
               <p>
-                竖屏，顶部朝上，屏幕朝自己。正对电脑，在身体中央静止 1
-                秒。请使用腕带，清空周围空间，小幅试挥。
+                启用或继续后看电脑，横握手机。{sideGrip}
+                {readyGrip}
+                稳住约半秒，看到校准成功后再挥拍，整局保持同一握法。请用腕带，清空周围空间。
               </p>
               <select
                 aria-label="惯用手"
@@ -223,6 +252,24 @@ export function Phone() {
               >
                 <option value="right">右手</option>
                 <option value="left">左手</option>
+              </select>
+              <select
+                aria-label="深浅控制"
+                value={depthControl}
+                onChange={(e) => {
+                  const value = e.target.value
+                  if (!isDepthControl(value)) return
+                  setDepthControl(value)
+                  try {
+                    localStorage.setItem(depthKey, value)
+                  } catch {
+                    // Keep the choice for this session.
+                  }
+                }}
+              >
+                <option value="tip-left">抬压前端 · 屏幕朝左</option>
+                <option value="tip-right">抬压前端 · 屏幕朝右</option>
+                <option value="face">开合拍面 · 原方式</option>
               </select>
               <button className="primary" onClick={enable}>
                 {status.includes('暂停') ? '继续并校准' : '启用体感'}
@@ -233,7 +280,7 @@ export function Phone() {
               <button
                 className="primary"
                 onClick={() => {
-                  set('校准中 · 保持静止')
+                  set(gripAfterTap)
                   conn.current?.send({
                     type: 'calibrate',
                     tMs: performance.now(),

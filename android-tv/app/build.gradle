@@ -1,0 +1,53 @@
+plugins {
+    id 'com.android.application'
+}
+
+def tvCaSource = rootProject.file('../.certs/SportTV.crt')
+def generatedTvRes = layout.buildDirectory.dir('generated/tvca')
+
+android {
+    namespace 'com.sporttv.tv'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.sporttv.tv'
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName '0.1.0'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    sourceSets {
+        main {
+            res.srcDirs += generatedTvRes.get().asFile
+        }
+    }
+
+    buildFeatures {
+        buildConfig false
+    }
+}
+
+// The user's local root certificate is copied into the APK at build time so
+// the TV can validate the self-signed PC server without installing a system CA.
+// Rebuild the APK if .certs/SportTV.crt is rotated.
+tasks.register('copyTvCa', Copy) {
+    doFirst {
+        if (!tvCaSource.exists()) {
+            throw new GradleException('缺少本地根证书：' + tvCaSource + '。请先在电脑执行 SportTV 服务以生成 .certs/SportTV.crt，再构建 APK。')
+        }
+    }
+    from(tvCaSource) {
+        rename { 'sporttv_ca.pem' }
+    }
+    into(generatedTvRes.map { it.dir('raw') })
+}
+
+tasks.named('preBuild').configure {
+    dependsOn 'copyTvCa'
+}

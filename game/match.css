@@ -1,0 +1,321 @@
+.beach .match-setup,
+.beach .match-results,
+.beach .scoreboard {
+  --gold: #ffe373;
+  --aqua: #79ffeb;
+  background: linear-gradient(145deg, #164b91fa, #071d4afa 82%);
+  border: 2px solid #e4f6ffcc;
+  border-radius: 1.45em;
+  color: white;
+  box-shadow:
+    0 6px 0 #082556b3,
+    0 18px 60px #071e4e55;
+  font-variant-numeric: tabular-nums;
+}
+.beach .match-setup,
+.beach .match-results {
+  font-size: clamp(15px, min(1.45vw, 2.55vh), 28px);
+  width: 31em;
+  max-width: 94vw;
+  max-height: 94vh;
+  overflow: auto;
+  padding: 0 1.75em 1.55em;
+  text-align: center;
+  animation: match-enter 0.28s ease-out;
+}
+.match-results {
+  position: absolute;
+  z-index: 2;
+}
+.match-setup header,
+.match-results header {
+  display: block;
+  margin: 0 -1.75em;
+  padding: 1.2em 0;
+  background: linear-gradient(108deg, #174fb5, #197dd0 56%, #119ab9);
+  border-bottom: 1px solid #88cfff99;
+}
+.match-setup header span,
+.match-results header span {
+  font-weight: 700;
+  color: #c2fff8;
+  letter-spacing: 0.12em;
+  font-size: 0.86em;
+}
+.match-setup h2,
+.match-results h2 {
+  font-size: 2em;
+  font-style: italic;
+  color: white;
+  text-shadow: 0 0.09em #083a80;
+}
+.match-results[data-won='true'] h2 {
+  color: var(--gold);
+}
+.match-cup {
+  width: 4em;
+  display: block;
+  margin: -0.45em auto 0.15em;
+  filter: drop-shadow(0 4px 0 #084c87);
+  animation: cup-lift 0.75s ease-out;
+}
+@keyframes cup-lift {
+  0% {
+    transform: translateY(1em) rotate(-18deg) scale(0.45);
+  }
+  55% {
+    transform: translateY(-0.45em) rotate(9deg) scale(1.1);
+  }
+  80% {
+    transform: rotate(-4deg);
+  }
+}
+.match-picks fieldset {
+  display: flex;
+  border: 0;
+  padding: 0;
+  margin: 1.25em 0 0.5em;
+  align-items: center;
+  gap: 0.4em;
+}
+.match-picks legend {
+  float: left;
+  padding: 0;
+  width: 5em;
+  text-align: left;
+  font-weight: 700;
+}
+.match-picks button,
+.beach .game-actions .level-select {
+  background: #051c48aa;
+  border: 2px solid #b5ddff73;
+  flex: 1;
+  color: white;
+  font-weight: 700;
+  padding: 0.55em 0.25em;
+  border-radius: 0.75em;
+  white-space: nowrap;
+}
+.match-picks button[aria-pressed='true'] {
+  color: #003d59;
+  background: linear-gradient(#9bffeb, #55e9dc);
+  border-color: #e1fff9;
+}
+.match-picks p {
+  color: #d1eaff;
+  font-size: 0.85em;
+  line-height: 1.65;
+  margin-top: 0.85em;
+}
+.match-picks p:first-of-type {
+  text-align: left;
+  margin-left: 6.35em;
+  color: var(--aqua);
+  margin-top: 0.35em;
+}
+.beach .match-picks button:focus-visible,
+.beach .game-actions .level-select:focus-visible {
+  outline: 3px solid #ffdd56;
+  outline-offset: 2px;
+}
+.beach .game-actions .level-select {
+  border-radius: 99px;
+  padding: 0 1em;
+  border-color: #bae1ff;
+  min-height: 2.9em;
+  background-color: #0a336e;
+  width: auto;
+  flex: none;
+}
+.beach .level-select option {
+  background: #103265;
+}
+.match-setup footer,
+.match-results footer {
+  margin-top: 1.3em;
+}
+.beach :is(.match-setup, .match-results) footer button {
+  font-size: 1em;
+  min-height: 2.65em;
+  padding: 0 1.65em;
+}
+.rally-slot {
+  display: contents;
+}
+.match-stack {
+  position: absolute;
+  left: 2.4vw;
+  top: clamp(14px, 3vh, 36px);
+  width: 14.6em;
+  font-size: clamp(13px, min(1.34vw, 2.45vh), 28px);
+  display: grid;
+  gap: 0.85em;
+  pointer-events: none;
+}
+.scoreboard {
+  padding: 0.65em 0.9em;
+  pointer-events: none;
+}
+.scoreboard header,
+.score-row {
+  display: flex;
+  gap: 0.5em;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 700;
+}
+.scoreboard header {
+  font-size: 0.86em;
+  padding: 0 0 0.45em;
+  border: 0;
+  color: #c6e6ff;
+}
+.score-row {
+  border-top: 1px solid #b8deff55;
+  line-height: 1.25;
+}
+.score-row strong {
+  font: bold 1.9em/1.22 Arial;
+  min-width: 1.3em;
+  text-align: right;
+  animation: match-enter 0.24s;
+}
+.score-row[data-side='player'] {
+  color: var(--aqua);
+}
+.score-row span {
+  flex: 1;
+}
+.score-row i {
+  font-size: 0.74em;
+  color: #563300;
+  background: var(--gold);
+  padding: 0.14em 0.57em;
+  border-radius: 1em;
+  font-style: normal;
+}
+.score-row small {
+  color: #e1ebff;
+  font-size: 0.86em;
+}
+.match-alert {
+  color: #4c2700;
+  background: var(--gold);
+  border-radius: 1em;
+  font-weight: bold;
+  text-align: center;
+  padding: 0.16em;
+}
+.beach .rally.match-info {
+  position: relative;
+  top: auto;
+  left: auto;
+  font-size: 1.07em;
+  padding: 0.5em 0.8em;
+}
+.beach .rally.match-info .rally-tip {
+  left: 0;
+  transform: none;
+  margin-top: 1.55em;
+  padding: 0.45em 0.8em;
+  font-size: 0.76em;
+}
+.match-call {
+  position: absolute;
+  pointer-events: none;
+  display: grid;
+  justify-items: center;
+  animation: match-enter 0.3s ease-out;
+  background: linear-gradient(
+    100deg,
+    transparent,
+    #062456eb 25% 75%,
+    transparent
+  );
+  padding: 1em min(18vw, 11em);
+  font-size: clamp(15px, 1.55vw, 32px);
+  font-weight: bold;
+}
+.match-call strong {
+  font-size: 2em;
+  font-style: italic;
+  color: #ffe881;
+  text-shadow: 0 3px #4d2d12;
+}
+.match-call[data-won='false'] strong {
+  color: #e1f6ff;
+  text-shadow: 0 3px #09265a;
+}
+.final-score {
+  display: flex;
+  gap: 1.45em;
+  align-items: center;
+  justify-content: center;
+  margin: 0.65em 0;
+  font-weight: 700;
+}
+.final-score strong {
+  font: bold italic 3em/1.2 Arial;
+  color: var(--gold);
+}
+.game-scores {
+  display: flex;
+  justify-content: center;
+  gap: 0.6em;
+}
+.game-scores span {
+  padding: 0.45em 0.65em;
+  background: #ffffff16;
+  border-radius: 0.65em;
+  font-size: 0.83em;
+}
+.game-scores b {
+  color: var(--aqua);
+  white-space: nowrap;
+}
+.match-stats {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  margin-top: 1.6em;
+  color: #c3e5ff;
+  font-size: 0.87em;
+}
+.match-stats div + div {
+  border-left: 1px solid #b8eaff55;
+}
+.match-stats strong {
+  display: block;
+  color: white;
+  font-size: 1.65em;
+}
+@keyframes match-enter {
+  from {
+    opacity: 0;
+    transform: translateY(0.45em) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (max-width: 1080px) {
+  .beach .match-stack {
+    font-size: 12px;
+  }
+}
+@media (max-height: 560px) {
+  .beach .match-setup,
+  .beach .match-results {
+    font-size: 13px;
+  }
+  .beach .match-info .rally-tip {
+    display: none;
+  }
+  .match-setup header,
+  .match-results header {
+    padding: 0.6em 0;
+  }
+  .match-picks fieldset {
+    margin-top: 0.65em;
+  }
+}

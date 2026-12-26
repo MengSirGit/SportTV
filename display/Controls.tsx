@@ -1,16 +1,89 @@
 import { useMemo } from 'react'
+import { readyGrip, sideGrip } from '../shared/gripGuide'
 import type { Lab } from './lab'
-import { defaults, sliders } from '../motion/settings'
+import { armDefaults, armSliders, defaults, sliders } from '../motion/settings'
 import { analyze, quality } from '../motion/compare'
 export const modes = ['A', 'B', 'C'] as const
 export function Controls({ lab: l }: { lab: Lab }) {
   const p = l.params
+  if (p.mode === 'arm') {
+    const left = l.engine.hand === 'left'
+    return (
+      <section className="controls">
+        <h3>
+          手臂控制 <small>固定拍面</small>
+        </h3>
+        <div className="sides">
+          <b>← 左侧{left ? '正手' : '反手'}</b>
+          <b>右侧{left ? '反手' : '正手'} →</b>
+        </div>
+        <p>
+          {sideGrip}
+          {readyGrip}保持横握，向两侧展开前臂，到位后向前挥拍。
+        </p>
+        <fieldset disabled={l.recording}>
+          <h3>
+            动作设置
+            <button
+              className="link"
+              onClick={() => l.change({ ...armDefaults })}
+            >
+              恢复默认
+            </button>
+          </h3>
+          {(Object.keys(armSliders) as (keyof typeof armSliders)[]).map((k) => {
+            const [name, min, max, step] = armSliders[k]
+            const value = p[k] ?? armDefaults[k]
+            return (
+              <label className="slider" key={k}>
+                {name}
+                <output>{value}</output>
+                <input
+                  type="range"
+                  min={min}
+                  max={max}
+                  step={step}
+                  value={value}
+                  onChange={(e) =>
+                    l.change({ ...p, [k]: Number(e.target.value) })
+                  }
+                />
+              </label>
+            )
+          })}
+          <label>
+            <input
+              type="checkbox"
+              checked={p.assist}
+              onChange={(e) => l.change({ ...p, assist: e.target.checked })}
+            />{' '}
+            击球后辅助回中
+          </label>
+          <details>
+            <summary>旧版实验模式</summary>
+            <button onClick={() => l.change({ ...defaults })}>
+              切换到 A / B / C
+            </button>
+          </details>
+        </fieldset>
+        <small>
+          按手机朝向估算展开幅度。辅助回中只在内收后停稳时触发；再次展开立即接管。调整后重新校准或从头重播。
+        </small>
+      </section>
+    )
+  }
   return (
     <section className="controls">
       <h3>
         控制模式 <small>{p.assist ? '辅助已开' : '原始实验'}</small>
       </h3>
       <fieldset disabled={l.recording}>
+        <button
+          className="primary"
+          onClick={() => l.change({ ...armDefaults })}
+        >
+          返回手臂控制
+        </button>
         <div className="modes">
           {modes.map((mode, i) => (
             <button

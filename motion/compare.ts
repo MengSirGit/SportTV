@@ -30,7 +30,10 @@ export function analyze(data: Tape, params: Settings) {
     Infinity,
     (s) => {
       if (paused) return
-      valid = e.feed(s) && !!e.base && (e.base.linear || params.mode === 'B')
+      valid =
+        e.feed(s) &&
+        !!e.base &&
+        (e.base.linear || params.mode === 'B' || params.mode === 'arm')
       if (!valid) {
         if (e.base) invalid++
         if (anchor !== null) {

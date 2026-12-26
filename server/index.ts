@@ -17,9 +17,46 @@ const networks = Object.entries(networkInterfaces()).flatMap(([name, rows]) =>
 const port = Number(process.env.PORT || 5173),
   tls = Number(process.env.TLS_PORT || 5443)
 const ips = ['127.0.0.1', ...networks.map((n) => n.address)]
+const hub = relay(networks, tls)
+const isLoopback = (address: string) =>
+  ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(address)
+const sendJson = (res: Parameters<RequestListener>[1], status: number, body: object) => {
+  res
+    .writeHead(status, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+    })
+    .end(JSON.stringify(body))
+}
 const handle: RequestListener = async (req, res) => {
   const path = req.url?.split('?')[0] || ''
-  const index = ['/', '/controller', '/diagnostics'].includes(path)
+  // The TV display authorization API is intentionally reachable only from
+  // this computer. A phone or TV on the LAN cannot mint its own display code.
+  if (path.startsWith('/api/tv/')) {
+    req.resume()
+    if (!isLoopback(req.socket.remoteAddress || ''))
+      return sendJson(res, 403, {
+        error: '电视授权码只能从电脑本机生成或撤销',
+      })
+    const origin = req.headers.origin
+    if (
+      origin &&
+      origin !== 'http://localhost:' + port &&
+      origin !== 'http://127.0.0.1:' + port
+    )
+      return sendJson(res, 403, { error: '不接受跨站请求' })
+    if (path === '/api/tv/code' && req.method === 'POST')
+      return sendJson(res, 200, hub.issueTvCode() ?? {})
+    if (path === '/api/tv/status' && req.method === 'GET')
+      return sendJson(res, 200, hub.tvStatus())
+    if (path === '/api/tv/revoke' && req.method === 'POST')
+      return sendJson(res, 200, { revoked: hub.revokeTv() })
+    return sendJson(res, 405, { error: '不支持的请求方法或地址' })
+  }
+  const index = ['/', '/game', '/lab', '/controller', '/diagnostics'].includes(
+    path,
+  )
   if (
     req.method !== 'GET' ||
     (!index && !/^\/assets\/[\w-]+\.(js|css)$/.test(path))
@@ -52,7 +89,6 @@ const handle: RequestListener = async (req, res) => {
     res.writeHead(404).end()
   }
 }
-const hub = relay(networks, tls)
 const desk = createServer(handle),
   phone = secure(certificate(ips), handle)
 hub.attach(

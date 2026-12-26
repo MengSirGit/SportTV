@@ -5,7 +5,7 @@ import {
   type Hand,
   type Sample,
 } from '../shared/protocol'
-import { defaults, sliders, type Settings } from '../motion/settings'
+import { armSliders, sliders, type Settings } from '../motion/settings'
 export const marks = [
   '开始右移',
   '开始左移',
@@ -66,7 +66,11 @@ export function decode(raw: string): Tape {
     typeof t.device !== 'string' ||
     t.device.length > 1024 ||
     !p ||
-    !['A', 'B', 'C'].includes(p.mode) ||
+    !['A', 'B', 'C', 'arm'].includes(p.mode) ||
+    (p.mode === 'arm' &&
+      Object.entries(armSliders).some(
+        ([k, [, lo, hi]]) => !finite(p[k]) || p[k] < lo || p[k] > hi,
+      )) ||
     typeof p.assist !== 'boolean' ||
     Object.entries(sliders).some(
       ([k, [, lo, hi]]) => !finite(p[k]) || p[k] < lo || p[k] > hi,

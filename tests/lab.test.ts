@@ -7,6 +7,7 @@ import { decode } from '../replay/tape'
 
 test('guide stamps actions in sample time with no assistance', () => {
   const l = new Lab()
+  l.change({ ...defaults })
   l.receive({ type: 'resume', hand: 'right', device: 'synthetic test only' })
   l.record(1)
   const still = simulated(2).samples

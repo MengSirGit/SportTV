@@ -14,6 +14,15 @@ export default defineConfig({
     baseURL: 'http://127.0.0.1:5173',
     channel: 'chrome',
     viewport: { width: 1400, height: 1000 },
-    launchOptions: { args: ['--enable-unsafe-swiftshader'] },
+    launchOptions: {
+      args: [
+        '--enable-unsafe-swiftshader',
+        // The phone and display pages run side by side in tests. Keep both
+        // event loops responsive even when one tab is in the background.
+        '--disable-background-timer-throttling',
+        '--disable-backgrounding-occluded-windows',
+        '--disable-renderer-backgrounding',
+      ],
+    },
   },
 })

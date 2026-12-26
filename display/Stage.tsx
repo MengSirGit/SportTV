@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import * as T from 'three'
 import type { Lab } from './lab'
+import { ArmControl } from '../motion/arm'
 function racket() {
   const g = new T.Group(),
     blade = new T.Shape()
@@ -98,17 +99,30 @@ export function Stage({ lab: l }: { lab: Lab }) {
       dirty = true
     })
     resize.observe(container)
-    let previous = NaN
+    let previous = NaN,
+      previousStroke = NaN
+    const fixed = new T.Quaternion()
     const rotation = new T.Quaternion()
     const draw = () => {
       frame = requestAnimationFrame(draw)
       const pos = l.engine.x * w * 0.76
-      if (previous === pos && rotation.equals(l.engine.q) && !dirty) return
+      const arm = l.engine.swing instanceof ArmControl ? l.engine.swing : null
+      const pose = arm ? fixed : l.engine.q
+      const stroke = arm ? arm.stroke * (arm.speed === '快挥' ? 1.4 : 1) : 0
+      if (
+        previous === pos &&
+        previousStroke === stroke &&
+        rotation.equals(pose) &&
+        !dirty
+      )
+        return
       dirty = false
       previous = pos
-      rotation.copy(l.engine.q)
-      paddle.position.x = pos
-      paddle.quaternion.copy(l.engine.q).multiply(offset)
+      previousStroke = stroke
+      rotation.copy(pose)
+      paddle.position.set(pos, stroke * 0.32, -stroke)
+      paddle.scale.setScalar(1 - stroke * 0.16)
+      paddle.quaternion.copy(pose).multiply(offset)
       renderer.render(scene, camera)
     }
     draw()
@@ -139,6 +153,12 @@ export function Stage({ lab: l }: { lab: Lab }) {
         </label>
       </div>
       <div className="field">
+        {l.engine.swing instanceof ArmControl && (
+          <div className="zones">
+            <span>{l.engine.hand === 'right' ? '反手' : '正手'}</span>
+            <span>{l.engine.hand === 'right' ? '正手' : '反手'}</span>
+          </div>
+        )}
         {l.prompt && <div className="prompt">{l.prompt}</div>}
         <div className="ruler">
           {[-100, -50, 0, 50, 100].map((n, i) => (

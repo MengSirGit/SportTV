@@ -5,6 +5,10 @@ export type Angles = {
   gamma: number | null
 }
 export type Hand = 'left' | 'right'
+export type DepthControl = 'tip-left' | 'tip-right' | 'face'
+export function isDepthControl(value: unknown): value is DepthControl {
+  return value === 'tip-left' || value === 'tip-right' || value === 'face'
+}
 export type Sample = {
   v: 1
   type: 'sample'
@@ -75,10 +79,13 @@ export type Control = {
     | 'haptic'
     | 'error'
   tMs: number
+  phoneMs?: number
   id?: string
   hand?: Hand
+  depthControl?: DepthControl
   device?: string
   message?: string
+  band?: '轻击' | '正常' | '重击'
 }
 export function allowed(role: Role, m: any) {
   if (m?.v !== 1) return false
@@ -88,11 +95,13 @@ export function allowed(role: Role, m: any) {
     if (m.type === 'resume')
       return (
         ['left', 'right'].includes(m.hand) &&
+        (m.depthControl === undefined || isDepthControl(m.depthControl)) &&
         typeof m.device === 'string' &&
         m.device.length <= 512
       )
     return (
-      ['pong', 'pause', 'calibrate'].includes(m.type) ||
+      (m.type === 'pong' && (m.phoneMs === undefined || time(m.phoneMs))) ||
+      ['pause', 'calibrate'].includes(m.type) ||
       (m.type === 'error' &&
         typeof m.message === 'string' &&
         m.message.length < 256)
@@ -100,7 +109,10 @@ export function allowed(role: Role, m: any) {
   }
   return (
     ['ping', 'calibrate', 'ready'].includes(m.type) ||
-    (m.type === 'haptic' && typeof m.id === 'string' && m.id.length <= 64) ||
+    (m.type === 'haptic' &&
+      typeof m.id === 'string' &&
+      m.id.length <= 64 &&
+      (m.band === undefined || ['轻击', '正常', '重击'].includes(m.band))) ||
     (m.type === 'error' &&
       typeof m.message === 'string' &&
       m.message.length < 256)

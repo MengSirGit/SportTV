@@ -2,8 +2,13 @@ import { randomBytes } from 'node:crypto'
 import { WebSocket, WebSocketServer } from 'ws'
 import type { Server } from 'node:http'
 import { allowed, type Role } from '../shared/protocol'
+import { TvAuth, type TvAuthOptions } from './tvAuth'
 
 const secret = () => randomBytes(24).toString('hex')
+export type RelayOptions = {
+  isLocal?: (address: string) => boolean
+  tv?: TvAuthOptions
+}
 type Peer = { socket?: WebSocket; key: string }
 type Room = {
   display: Peer
@@ -19,9 +24,15 @@ export function relay(
   networks: { name: string; address: string }[],
   port: number,
   ttl = 120000,
+  options: RelayOptions = {},
 ) {
   const rooms = new Set<Room>(),
     wss = new WebSocketServer({ noServer: true, maxPayload: 4096 })
+  const tv = new TvAuth(options.tv)
+  const isLocal =
+    options.isLocal ??
+    ((address: string) =>
+      ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(address))
   const send = (ws: WebSocket | undefined, m: object) => {
     if (ws?.readyState === 1) {
       if (ws.bufferedAmount > 65536) return ws.terminate()
@@ -87,7 +98,15 @@ export function relay(
         if (m.type !== 'pair' || !['controller', 'display'].includes(m.role))
           return reject()
         role = m.role
-        if (role === 'display' && !local) return reject()
+        let claimedKey: string | undefined
+        if (role === 'display' && !local) {
+          if (m.key) {
+            if (!tv.isKey(m.key)) return reject()
+          } else {
+            claimedKey = tv.claim(m.code)
+            if (!claimedKey) return reject()
+          }
+        }
         const previous =
           typeof m.key === 'string'
             ? [...rooms].find(
@@ -100,8 +119,10 @@ export function relay(
           if (previous[role].socket) return reject()
           room = previous
         } else if (role === 'display') {
+          // A TV key is only useful for reconnecting to its original room.
+          if (!local && m.key) return reject()
           room = {
-            display: { key: secret() },
+            display: { key: claimedKey ?? secret() },
             controller: { key: secret() },
             code: '',
             expires: 0,
@@ -181,14 +202,26 @@ export function relay(
         )
           return socket.destroy()
         wss.handleUpgrade(req, socket, head, (ws) =>
-          accept(
-            ws,
-            ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(
-              req.socket.remoteAddress || '',
-            ),
-          ),
+          accept(ws, isLocal(req.socket.remoteAddress || '')),
         )
       })
+    },
+    issueTvCode() {
+      return tv.issue()
+    },
+    tvStatus() {
+      return tv.status()
+    },
+    revokeTv() {
+      const revoked = new Set(tv.revoke())
+      let count = 0
+      for (const room of rooms) {
+        if (!revoked.has(room.display.key)) continue
+        count++
+        room.display.key = secret()
+        room.display.socket?.close(4001)
+      }
+      return count
     },
     close() {
       clearInterval(timer)

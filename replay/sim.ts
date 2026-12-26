@@ -1,5 +1,5 @@
 import { tape, mark } from './tape'
-import { defaults } from '../motion/settings'
+import { armDefaults, defaults } from '../motion/settings'
 import type { Hand } from '../shared/protocol'
 export const scenarios = [
   '右移 30 cm · 停 5 秒 · 归位',
@@ -11,7 +11,9 @@ export const scenarios = [
   '横移接挥拍',
   '右移 · 去程偏差 +0.10 m/s²',
   '左右往返 10 轮',
+  '手臂展开 · 右侧慢挥 / 左侧快挥',
 ] as const
+export const armDemo = 9
 export function simulated(kind = 0, hand: Hand = 'right') {
   const data = tape('模拟', scenarios[kind], hand, defaults)
   mark(data, 'calibrate')
@@ -47,6 +49,19 @@ export function simulated(kind = 0, hand: Hand = 'right') {
   run(1300)
   const d = kind === 1 ? -1 : 1
   switch (kind) {
+    case armDemo:
+      data.params = { ...armDefaults }
+      for (const side of [1, -1]) {
+        // For a portrait phone, negative gamma turns its forward axis right.
+        run(600, 0, 0, -100 * side)
+        run(500, 0, 0, 0, -60 * side)
+        run(120, 0, side === 1 ? -12 : -35, 300 * side, -60 * side)
+        run(120, 0, 5, -300 * side, -24 * side)
+        run(600, 0, 0, 0, -60 * side)
+        run(600, 0, 0, 100 * side, -60 * side)
+        run(450)
+      }
+      break
     case 2:
       run(30000)
       break

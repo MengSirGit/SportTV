@@ -1,8 +1,9 @@
 import { marks, decode } from '../replay/tape'
-import { scenarios } from '../replay/sim'
+import { armDemo, scenarios } from '../replay/sim'
 import type { Lab } from './lab'
 export function Recorder({ lab: l }: { lab: Lab }) {
   const data = l.data
+  const arm = l.params.mode === 'arm'
   return (
     <section className="rec">
       <h3>
@@ -33,7 +34,8 @@ export function Recorder({ lab: l }: { lab: Lab }) {
           )
         ) : (
           <>
-            {l.active &&
+            {!arm &&
+              l.active &&
               l.source === '真机' &&
               [1, -1].map((d) => (
                 <button
@@ -73,7 +75,8 @@ export function Recorder({ lab: l }: { lab: Lab }) {
                   if (!f) return
                   try {
                     if (f.size > 48 * 1024 * 1024) throw Error()
-                    l.play(decode(await f.text()), '回放', true)
+                    const loaded = decode(await f.text())
+                    l.play(loaded, '回放', !arm || loaded.params.mode === 'arm')
                   } catch {
                     l.error = '录制无效或超过 48 MB，请选择原始 JSON 文件'
                   }
@@ -105,18 +108,31 @@ export function Recorder({ lab: l }: { lab: Lab }) {
       </div>
       {!l.recording && (
         <div className="row">
-          <select
-            aria-label="模拟动作"
-            value={l.sim}
-            onChange={(e) => (l.sim = Number(e.target.value))}
+          {arm ? (
+            <span>{scenarios[armDemo]}</span>
+          ) : (
+            <select
+              aria-label="模拟动作"
+              value={l.sim}
+              onChange={(e) => (l.sim = Number(e.target.value))}
+            >
+              {scenarios.map(
+                (name, i) =>
+                  i !== armDemo && (
+                    <option key={i} value={i}>
+                      {name}
+                    </option>
+                  ),
+              )}
+            </select>
+          )}
+          <button
+            onClick={() =>
+              l.simulate(l.params.mode === 'arm' ? armDemo : l.sim)
+            }
           >
-            {scenarios.map((name, i) => (
-              <option key={i} value={i}>
-                {name}
-              </option>
-            ))}
-          </select>
-          <button onClick={() => l.simulate(l.sim)}>运行模拟</button>
+            运行模拟
+          </button>
           {l.source !== '真机' && (
             <button onClick={() => l.live()}>返回真机</button>
           )}

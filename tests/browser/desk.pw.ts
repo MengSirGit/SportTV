@@ -36,7 +36,9 @@ test('paired Chrome pages: signals, calibration, recording, pause and import', a
   const errors: string[] = []
   for (const p of [page, phone])
     p.on('pageerror', (e) => errors.push(e.message))
-  await page.goto('/')
+  await page.goto('/?lab')
+  await page.getByText('旧版实验模式').click()
+  await page.getByText('切换到 A / B / C').click()
   const code = await page.getByTestId('code').innerText()
   await expect(page.locator('.pair img')).toBeVisible()
   await expect(page.locator('canvas')).toBeVisible()
@@ -44,6 +46,11 @@ test('paired Chrome pages: signals, calibration, recording, pause and import', a
   await phone.goto('/controller#' + code)
   await expect(page.getByText(/手机已连接/)).toBeVisible()
   await phone.getByText('启用体感', { exact: true }).click()
+  await expect(phone.getByRole('button', { name: '重新校准' })).toBeVisible()
+  await expect(phone.getByText(/运动 \d+ Hz/)).toBeVisible()
+  await expect(
+    page.getByRole('status', { name: '横握校准' }),
+  ).toContainText('手腕放松')
   await page.getByText('开始录制', { exact: true }).click()
   await sendFrames(phone, 1300, 0)
   await expect(phone.getByText(/校准成功/)).toBeVisible()
@@ -100,7 +107,10 @@ test('paired Chrome pages: signals, calibration, recording, pause and import', a
 test('simulated 30 cm, modes, compare, paused replay', async ({
   page,
 }, info) => {
-  await page.goto('/')
+  await page.goto('/?lab')
+  await page.getByText('旧版实验模式').click()
+  await page.getByText('切换到 A / B / C').click()
+  await expect(page.getByLabel('模拟动作')).toHaveValue('0')
   await page.getByText('运行模拟').click()
   await expect(page.locator('.ruler strong')).toHaveText('+60.0%', {
     timeout: 8000,
@@ -115,11 +125,31 @@ test('simulated 30 cm, modes, compare, paused replay', async ({
   await page.getByText('朝向控制').click()
   await expect(page.locator('.ruler strong')).toHaveText('0.0%')
 })
+test('arm mode is the default, simple strokes on both sides', async ({
+  page,
+}, info) => {
+  await page.goto('/?lab')
+  await expect(page.getByText('固定拍面')).toBeVisible()
+  await expect(page.getByLabel('击球后辅助回中')).toBeChecked()
+  await page.getByText('演示左右挥拍').click()
+  await expect(page.locator('.verdict')).toHaveText('正手 · 慢挥', {
+    timeout: 9000,
+  })
+  await page.screenshot({ path: info.outputPath('arm.png'), fullPage: true })
+  await expect(page.getByLabel('相对校准姿态')).toContainText('滚转')
+  await expect(page.locator('.verdict')).toHaveText('反手 · 快挥', {
+    timeout: 9000,
+  })
+  await expect(page.getByText('播放结束')).toBeVisible()
+  await expect(page.locator('.ruler strong')).toHaveText('0.0%')
+  await page.getByText('返回真机').click()
+  await expect(page.locator('.verdict')).toHaveText('等待挥拍')
+})
 test('denied motion permission and hidden page require deliberate restart', async ({
   page,
   context,
 }) => {
-  await page.goto('/')
+  await page.goto('/?lab')
   const phone = await context.newPage()
   await phone.addInitScript(() => {
     Object.defineProperty(DeviceMotionEvent, 'requestPermission', {
